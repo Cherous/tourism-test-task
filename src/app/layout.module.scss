@@ -1,0 +1,32 @@
+@use 'sass:map';
+@use 'variables' as const;
+
+body {
+  min-height: 100vh;
+  background-color: map.get(const.$colors, 'grey-light');
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  header {
+    height: 100px;
+    width: 100%;
+    background: map.get(const.$colors, 'grey');
+    margin-bottom: map.get(const.$indents, 'md');
+  }
+
+  main {
+    background: map.get(const.$colors, 'white');
+    border: 1px solid map.get(const.$colors, 'grey');
+    max-width: 800px;
+    width: 100%;
+    padding: map.get(const.$indents, 'md') map.get(const.$indents, 'xs');
+  }
+
+  footer {
+    height: 100px;
+    width: 100%;
+    background: map.get(const.$colors, 'grey');
+    margin-top: auto;
+  }
+}
