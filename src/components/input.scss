@@ -1,0 +1,39 @@
+@use "sass:map";
+@use '../app/variables' as const;
+
+.input {
+  position: relative;
+
+  &__control {
+    border: 1px solid map.get(const.$colors, 'grey');
+    display: block;
+    width: 100%;
+    background-color: map.get(const.$colors, 'white');
+    color: map.get(const.$colors, 'black');
+    border-radius: map.get(const.$indents, 'xs');
+    transition: border-color 0.2s ease-in-out;
+    outline: none;
+    padding: map.get(const.$indents, 'sm');
+    margin-bottom: map.get(const.$indents, 'sm');
+
+    &:focus {
+      border-color: map.get(const.$colors, 'blue');
+    }
+  }
+
+  &__clean {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    transform: translateY(-50%);
+    cursor: pointer;
+
+    &:before,
+    &:after {
+      content: '';
+      width: 20px;
+      height: 2px;
+      background: map.get(const.$colors, 'black');
+    }
+  }
+}

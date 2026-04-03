@@ -1,0 +1,27 @@
+@use 'sass:map';
+@use 'variables' as const;
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  min-height: 100vh;
+}
+
+.container {
+  max-width: 800px;
+  width: 100%;
+  padding: map.get(const.$indents, 'md') map.get(const.$indents, 'sm');
+  margin: 0 auto;
+}
+
+h2 {
+  margin: 0 0 map.get(const.$indents, 'md');
+  text-align: center;
+}

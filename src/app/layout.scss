@@ -9,7 +9,6 @@ body {
   align-items: center;
 
   header {
-    height: 100px;
     width: 100%;
     background: map.get(const.$colors, 'grey');
     margin-bottom: map.get(const.$indents, 'md');
@@ -18,9 +17,6 @@ body {
   main {
     background: map.get(const.$colors, 'white');
     border: 1px solid map.get(const.$colors, 'grey');
-    max-width: 800px;
-    width: 100%;
-    padding: map.get(const.$indents, 'md') map.get(const.$indents, 'xs');
   }
 
   footer {

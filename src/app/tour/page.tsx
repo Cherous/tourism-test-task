@@ -1,7 +1,7 @@
 export default function Page() {
-	return (
-		<div>
+  return (
+    <div>
 			Tour page
-		</div>
-	);
+    </div>
+  )
 }

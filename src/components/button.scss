@@ -1,0 +1,27 @@
+@use "sass:map";
+@use '../app/variables' as const;
+
+.button {
+  background-color: map.get(const.$colors, 'blue');
+  color: map.get(const.$colors, 'white');
+  border: 1px solid map.get(const.$colors, 'blue');
+  border-radius: map.get(const.$indents, 'xs');
+  padding: map.get(const.$indents, 'sm') map.get(const.$indents, 'md');
+  transition: background-color 0.2s ease-in-out;
+  cursor: pointer;
+
+  &:hover {
+    background-color: rgba(map.get(const.$colors, 'blue'), 0.7);
+  }
+
+  &--block {
+    width: 100%;
+  }
+
+  &--disabled {
+
+    &, &:hover {
+      background-color: rgba(map.get(const.$colors, 'blue'), 0.5);
+    }
+  }
+}
