@@ -17,12 +17,13 @@ const eslintConfig = defineConfig([
       'react/jsx-max-props-per-line': [ 'warn', { 'maximum': 1, 'when': 'multiline' } ],
       'react/jsx-closing-bracket-location': [ 'warn', 'line-aligned' ],
       'react/jsx-first-prop-new-line': [ 'warn', 'multiline' ],
+      '@typescript-eslint/no-explicit-any': [ 'warn' ]
     }
   },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
-    'src/api/**',
+    'src/api/api.js',
     '.next/**',
     'out/**',
     'build/**',
