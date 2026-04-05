@@ -25,3 +25,87 @@ h2 {
   margin: 0 0 map.get(const.$indents, 'md');
   text-align: center;
 }
+
+@each $indent-key, $indent-value in const.$indents {
+  .p {
+
+    &-t-#{$indent-key} {
+      padding-top: $indent-value;
+    }
+
+    &-r-#{$indent-key} {
+      padding-right: $indent-value;
+    }
+
+    &-b-#{$indent-key} {
+      padding-bottom: $indent-value;
+    }
+
+    &-l-#{$indent-key} {
+      padding-left: $indent-value;
+    }
+
+    &-x-#{$indent-key} {
+      padding: 0 $indent-value;
+    }
+
+    &-y-#{$indent-key} {
+      padding: $indent-value 0;
+    }
+  }
+
+  .m {
+
+    &-t-#{$indent-key} {
+      margin-top: $indent-value;
+    }
+
+    &-r-#{$indent-key} {
+      margin-right: $indent-value;
+    }
+
+    &-b-#{$indent-key} {
+      margin-bottom: $indent-value;
+    }
+
+    &-l-#{$indent-key} {
+      margin-left: $indent-value;
+    }
+
+    &-x-#{$indent-key} {
+      margin: 0 $indent-value;
+    }
+
+    &-y-#{$indent-key} {
+      margin: $indent-value 0;
+    }
+  }
+}
+
+.text {
+
+  &-align {
+
+    &-left {
+      text-align: left;
+    }
+
+    &-right {
+      text-align: right;
+    }
+
+    &-center {
+      text-align: center;
+    }
+  }
+
+  &-color {
+
+    @each $color-key, $color-value in const.$colors {
+
+      &-#{$color-key} {
+        color: $color-value;
+      }
+    }
+  }
+}

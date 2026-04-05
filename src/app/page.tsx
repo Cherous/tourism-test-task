@@ -1,40 +1,85 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
 import { API } from '@/api/apiWrapper'
-import { type Country, type GeoEntity } from '@/type'
+import { Country, ErrorResponse, GeoEntity, GetSearchPricesResponse, PriceOffer } from '@/type'
 import { Button, Input, List } from '@/components'
 
+const MAX_PRICES_REQUEST = 3
+
 export default function Home() {
-  const [ isLoading, setIsLoading ] = useState(false)
-  const [ isList, setIsList ] = useState(false)
-  const [ search, setSearch ] = useState('')
-  const [ data, setData ] = useState<(Country | GeoEntity)[]>([])
+  const [ isSearchLoading, setIsSearchLoading ] = useState(false)
+  const [ isSearchList, setIsSearchList ] = useState(false)
+  const [ searchValue, setSearchValue ] = useState('')
+  const [ searchData, setSearchData ] = useState<(Country | GeoEntity)[]>([])
+  const [ searchEntity, setSearchEntity ] = useState<(Country | GeoEntity)>()
+  const [ isPricesLoading, setIsPricesLoading ] = useState(false)
+  const [ pricesError, setPricesError ] = useState<string>('')
+  const [ pricesData, setPricesData ] = useState<null | PriceOffer[]>(null)
+  const [ retryCount, setRetryCount ] = useState(1)
 
   const getCountries = useCallback(async () => {
     try {
-      setIsLoading(true)
+      setIsSearchLoading(true)
       const countries = await API.getCountries()
-      setData(Object.values(countries))
-    } catch (error) {
-      console.error(error)
+      setSearchData(Object.values(countries))
     } finally {
-      setIsLoading(false)
+      setIsSearchLoading(false)
     }
   }, [])
 
   const searchGeo = useCallback(async (value: string) => {
-    try {
-      setIsLoading(true)
-      const geo = await API.searchGeo(value)
-      setData(Object.values(geo))
-    } catch (error) {
-      console.error(error)
-    } finally {
-      setIsLoading(false)
-    }
+    setIsSearchLoading(true)
+    const geo = await API.searchGeo(value)
+    setSearchData(Object.values(geo))
+    setIsSearchLoading(false)
   }, [])
 
-  const handleSearch = useCallback(() => console.log('handleSearch'), [])
+  const getPrices = useCallback(async (token: string) => {
+
+    const fetchPrices = async () => {
+      let request_count = 0
+      while (request_count < MAX_PRICES_REQUEST) {
+        request_count++
+        setRetryCount(request_count)
+        try {
+          const { prices } = await API.getSearchPrices(token) as GetSearchPricesResponse
+          setPricesData(Object.values(prices))
+          setPricesError('')
+          return
+        } catch (e: unknown) {
+          const error = e as ErrorResponse
+          if ('error' in error) {
+            const msg = `${ error.code }: ${ error.message }`
+            if (request_count < MAX_PRICES_REQUEST) {
+              await new Promise(resolve => setTimeout(resolve, 2000))
+              continue
+            }
+            setRetryCount(1)
+            setPricesError(msg)
+          } else {
+            setPricesError('Unexpected Error')
+          }
+        }
+      }
+    }
+
+    await fetchPrices()
+    setIsPricesLoading(false)
+  }, [])
+
+  const handlePrices = useCallback(async () =>  {
+    if (!searchEntity) return
+    setIsPricesLoading(true)
+    const { token, waitUntil } = await API.startSearchPrices(searchEntity!.id as string)
+    const currentDte = new Date().getTime()
+    const timeDiff = new Date(waitUntil).getTime() - currentDte
+
+    if (timeDiff <= 0) {
+      await getPrices(token)
+    } else {
+      setTimeout(() => getPrices(token), timeDiff)
+    }
+  }, [ searchEntity, getPrices ])
 
   useEffect(() => {
     void getCountries()
@@ -42,65 +87,86 @@ export default function Home() {
 
   useEffect(() => {
     window.addEventListener('keydown', ({ key }) => {
-      if (key === 'Enter') handleSearch()
+      if (key === 'Enter') void handlePrices()
     })
 
     return () => {
-      window.removeEventListener('keydown', handleSearch)
+      window.removeEventListener('keydown', handlePrices)
     }
-  }, [ handleSearch ])
+  }, [ handlePrices ])
 
   const renderInput = () => {
 
     const handleInput = async (changedValue: string): Promise<void> => {
-      setSearch(changedValue)
-      return changedValue === '' ? void getCountries() : void searchGeo(changedValue)
+      setSearchValue(changedValue)
+      return changedValue === '' ? await getCountries() : await searchGeo(changedValue)
     }
 
     const handleClean = () => {
-      setSearch('')
+      setSearchValue('')
       void getCountries()
     }
 
     return <Input
-      value={ search }
+      value={ searchValue }
       placeholder='Пошук'
-      isDisabled={ isLoading }
+      isDisabled={ isSearchLoading }
       onChange={ handleInput }
-      onFocus={ () => setIsList(true) }
+      onFocus={ () => setIsSearchList(true) }
       onClean={ handleClean }
     />
   }
 
-  const renderLoading = () => <div>Loading...</div>
-
   const renderList = () => {
 
     const renderData = () => {
-      const handleItem = (item: Country | GeoEntity) => {
-        setIsList(false)
-        setSearch(item.name)
+
+      const handleItem = async (item: Country | GeoEntity) => {
+        setIsSearchList(false)
+        setSearchValue(item.name)
+        setSearchEntity(item)
       }
 
       return <List
-        isOpen={ isList }
-        data={ data }
+        isOpen={ isSearchList }
+        data={ searchData }
         onItem={ item => handleItem(item) }
       />
     }
 
-    return isList ? renderData() : <></>
+    return isSearchList ? renderData() : <></>
+  }
+
+  const renderPricesLoading = () => {
+    const renderRequestCounter = () => <>Спроба { retryCount }/{ MAX_PRICES_REQUEST }</>
+    return <div className='p-t-lg p-b-md text-color-green text-align-center'>
+      Loading... { retryCount > 1 ? renderRequestCounter() : <></> }
+    </div>
+  }
+
+  const renderPrices = () => {
+    if (pricesError) return <div className='p-t-lg p-b-md text-color-red text-align-center'>{ pricesError }</div>
+    if (pricesData) {
+      if (pricesData.length > 0) {
+        return pricesData.map((price: PriceOffer) => {
+          return <div key={ price.id }>
+            { price.id }
+          </div>
+        })
+      } else return <div className='p-t-lg p-b-md text-color-blue text-align-center'>Пошук за заданими критеріями не дав результатів</div>
+    }
   }
 
   return <>
     <h2>Форма пошуку турів</h2>
     { renderInput() }
-    { isLoading ? renderLoading() : renderList() }
+    { isSearchLoading ? 'Loading...' : renderList() }
     <Button
-      isDisabled={ isLoading }
-      onClick={ handleSearch }
+      isDisabled={ isSearchLoading || searchValue === '' }
+      onClick={ handlePrices }
     >
        Знайти
     </Button>
+    { isPricesLoading ? renderPricesLoading() : renderPrices() }
   </>
 }

@@ -1,52 +1,43 @@
 'use client'
 
 import * as mockedAPI from '@/api/api'
-import { Country, GeoEntity, Hotel, PriceOffer } from '@/type'
-
-const parseResponse = async <T>(responsePromise: Promise<Response>): Promise<T> => {
-  const response = await responsePromise
-  return response.ok ? response.json() : Promise.reject(response.statusText)
-}
-
-const getCountries = async (): Promise<Record<string, Country>> => {
-  return parseResponse(mockedAPI.getCountries())
-}
-
-const searchGeo = async (string: string = ''): Promise<Record<string | number, GeoEntity>> => {
-  return parseResponse(mockedAPI.searchGeo(string))
-}
-
-const startSearchPrices = async (countryID: string): Promise<any> => {
-  return parseResponse(mockedAPI.startSearchPrices(countryID))
-}
-
-const getSearchPrices = async (token: string): Promise<any> => {
-  return parseResponse(mockedAPI.getSearchPrices(token))
-}
-
-const stopSearchPrices = async (token: string): Promise<any> => {
-  return parseResponse(mockedAPI.stopSearchPrices(token))
-}
-
-const getHotels = async (countryID: string): Promise<Record<number, Hotel>> => {
-  return parseResponse(mockedAPI.getHotels(countryID))
-}
-
-const getHotel = async (hotelId: number): Promise<Hotel> => {
-  return parseResponse(mockedAPI.getHotel(hotelId))
-}
-
-const getPrice = async (priceId: string): Promise<PriceOffer> => {
-  return parseResponse(mockedAPI.getPrice(priceId))
-}
+import {
+  Country,
+  ErrorResponse,
+  GeoEntity,
+  GetSearchPricesResponse,
+  Hotel,
+  PriceOffer,
+  StartSearchResponse
+} from '@/type'
 
 export const API = {
-  getCountries,
-  searchGeo,
-  startSearchPrices,
-  getSearchPrices,
-  stopSearchPrices,
-  getHotels,
-  getHotel,
-  getPrice
+  getCountries: async (): Promise<Record<string, Country>> => {
+    return (await mockedAPI.getCountries()).json()
+  },
+  searchGeo: async (string: string = ''): Promise<Record<string | number, GeoEntity>> => {
+    return (await mockedAPI.searchGeo(string)).json()
+  },
+  startSearchPrices: async (countryID: string): Promise<StartSearchResponse> => {
+    return (await mockedAPI.startSearchPrices(countryID)).json()
+  },
+  getSearchPrices: async (token: string): Promise<GetSearchPricesResponse | ErrorResponse> => {
+    try {
+      return (await (mockedAPI.getSearchPrices(token))).json()
+    } catch (e: unknown) {
+      throw await (e as ErrorResponse).json()
+    }
+  },
+  stopSearchPrices: async (token: string): Promise<any> => {
+    return (await mockedAPI.stopSearchPrices(token)).json()
+  },
+  getHotels: async (countryID: string): Promise<Record<number, Hotel>> => {
+    return (await mockedAPI.getHotels(countryID)).json()
+  },
+  getHotel: async (hotelId: number): Promise<Hotel> => {
+    return (await mockedAPI.getHotel(hotelId)).json()
+  },
+  getPrice: async (priceId: string): Promise<PriceOffer> => {
+    return (await mockedAPI.getPrice(priceId)).json()
+  }
 }
