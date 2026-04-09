@@ -1,5 +1,5 @@
 @use "sass:map";
-@use '../app/variables' as const;
+@use '@/scss/variables' as const;
 
 .button {
   background-color: map.get(const.$colors, 'blue');

@@ -2,9 +2,9 @@
 
 import * as mockedAPI from '@/api/api'
 import {
-  Country,
+  CountriesMap,
   ErrorResponse,
-  GeoEntity,
+  GeoResponse,
   GetSearchPricesResponse,
   Hotel,
   PriceOffer,
@@ -12,10 +12,10 @@ import {
 } from '@/type'
 
 export const API = {
-  getCountries: async (): Promise<Record<string, Country>> => {
+  getCountries: async (): Promise<CountriesMap> => {
     return (await mockedAPI.getCountries()).json()
   },
-  searchGeo: async (string: string = ''): Promise<Record<string | number, GeoEntity>> => {
+  searchGeo: async (string: string = ''): Promise<GeoResponse> => {
     return (await mockedAPI.searchGeo(string)).json()
   },
   startSearchPrices: async (countryID: string): Promise<StartSearchResponse> => {
@@ -31,8 +31,12 @@ export const API = {
   stopSearchPrices: async (token: string): Promise<any> => {
     return (await mockedAPI.stopSearchPrices(token)).json()
   },
-  getHotels: async (countryID: string): Promise<Record<number, Hotel>> => {
-    return (await mockedAPI.getHotels(countryID)).json()
+  getHotels: async (countryID: string | number): Promise<Record<number, Hotel>> => {
+    try {
+      return (await mockedAPI.getHotels(countryID)).json()
+    } catch (e: unknown) {
+      throw await (e as ErrorResponse).json()
+    }
   },
   getHotel: async (hotelId: number): Promise<Hotel> => {
     return (await mockedAPI.getHotel(hotelId)).json()

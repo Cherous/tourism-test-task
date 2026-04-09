@@ -1,0 +1,67 @@
+@use "sass:map";
+@use '@/scss/variables' as const;
+
+.card {
+  position: relative;
+  padding: 1px;
+  background-color: map.get(const.$colors, 'grey');
+  border-radius: map.get(const.$indents, 'xs');
+  overflow: hidden;
+
+  &__item {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: map.get(const.$indents, 'xs');
+  }
+
+  &__hotel {}
+
+  &__place {
+    display: flex;
+    align-items: center;
+
+    img {}
+  }
+
+  &__date {}
+
+  &__currency {}
+
+  &__link {
+    text-decoration: none;
+  }
+
+  &__decoration {
+    position: absolute;
+    width: 200%;
+    height: 50%;
+    top: 25%;
+    right: -50%;
+    bottom: 25%;
+    left: -50%;
+    background-color: map.get(const.$colors, 'blue');
+    animation: rotate 5s linear infinite;
+  }
+
+  &__content {
+    background-color: map.get(const.$colors, 'white');
+    position: relative;
+    border-radius: map.get(const.$indents, 'xs');
+  }
+}
+
+@keyframes rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

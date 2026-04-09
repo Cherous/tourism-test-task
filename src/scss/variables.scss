@@ -1,4 +1,5 @@
 @use 'sass:map';
+@use 'sass:meta';
 
 $indents: (
   'xs': 5px,
@@ -20,24 +21,24 @@ $colors: (
 );
 
 $screens: (
-  'xl': 1600px,
-  'lg': 1280px,
-  'md': 1024px,
-  'sm': 768px - 1px,
-  'xs': 480px
+  //'xl': 1600px,
+  //'lg': 1280px,
+  //'md': 1024px,
+  'sm': 575px,
+  //'xs': 360px
 );
 
 $breakpoints: (
-  'xl': (max-width: map.get($screens, xl)),
-  'lg': (max-width: map.get($screens, lg)),
-  'md': (max-width: map.get($screens, md)),
+  //'xl': (max-width: map.get($screens, xl)),
+  //'lg': (max-width: map.get($screens, lg)),
+  //'md': (max-width: map.get($screens, md)),
   'sm': (max-width: map.get($screens, sm)),
-  'xs': (max-width: map.get($screens, xs))
+  //'xs': (max-width: map.get($screens, xs))
 );
 
 @mixin respond-to($breakpoint) {
-  @if map-has-key($breakpoints, $breakpoint) {
-    @media #{inspect(map.get($breakpoints, $breakpoint))} {
+  @if map.has-key($breakpoints, $breakpoint) {
+    @media #{meta.inspect(map.get($breakpoints, $breakpoint))} {
       @content;
     }
   } @else {

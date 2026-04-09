@@ -4,7 +4,10 @@ const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
   images: {
-    remotePatterns: [ new URL('https://flagcdn.com/**') ]
+    remotePatterns: [
+      new URL('https://flagcdn.com/**'),
+      new URL('https://newimg.otpusk.com/**')
+    ]
   }
 }
 

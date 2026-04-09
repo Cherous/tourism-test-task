@@ -1,5 +1,5 @@
 @use "sass:map";
-@use '../app/variables' as const;
+@use '@/scss/variables' as const;
 
 .list {
   border: 1px solid map.get(const.$colors, 'grey');

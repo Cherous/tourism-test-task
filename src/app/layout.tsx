@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 import { ReactNode } from 'react'
+import StoreProvider from '@/store/provider'
+import { Roboto } from 'next/font/google'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Roboto } from 'next/font/google'
 import 'normalize.css'
-import './main.scss'
-import './layout.scss'
+import '@/scss/index.scss'
 
 const roboto = Roboto({
   weight: '400',
@@ -21,26 +21,29 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     <html
       lang='en'
-      className={ roboto.className }
+      className={ `${ roboto.className } text-color-black` }
     >
-      <body>
-        <header>
-          <div className='container'>
-            <Link href='/'>
-              <Image
-                src='/logo.png'
-                alt='logo'
-                width={ 50 }
-                height={ 50 }
-                loading='eager'
-              />
-            </Link>
-          </div>
-        </header>
-        <main className='container'>
-          { children }
-        </main>
-        <footer />
+      <body className='bg-grey-light'>
+        <StoreProvider>
+          <header className='bg-grey m-b-lg'>
+            <div className='container p-y-sm'>
+              <Link href='/'>
+                <Image
+                  style={ { display: 'block' } }
+                  src='/logo.png'
+                  alt='logo'
+                  width={ 50 }
+                  height={ 50 }
+                  loading='eager'
+                />
+              </Link>
+            </div>
+          </header>
+          <main className='container'>
+            { children }
+          </main>
+          <footer className='bg-grey m-t-auto'/>
+        </StoreProvider>
       </body>
     </html>
   )

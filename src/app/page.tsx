@@ -1,8 +1,10 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
 import { API } from '@/api/apiWrapper'
-import { Country, ErrorResponse, GeoEntity, GetSearchPricesResponse, PriceOffer } from '@/type'
-import { Button, Input, List } from '@/components'
+import { Country, ErrorResponse, GeoEntity, GetSearchPricesResponse, PriceOffer, Hotel } from '@/type'
+import { Button, Input, List, Tour } from '@/components'
+import { useAppDispatch } from '@/store'
+import { getHotel } from '@/store/slices/tour'
 
 const MAX_PRICES_REQUEST = 3
 
@@ -12,10 +14,11 @@ export default function Home() {
   const [ searchValue, setSearchValue ] = useState('')
   const [ searchData, setSearchData ] = useState<(Country | GeoEntity)[]>([])
   const [ searchEntity, setSearchEntity ] = useState<(Country | GeoEntity)>()
-  const [ isPricesLoading, setIsPricesLoading ] = useState(false)
-  const [ pricesError, setPricesError ] = useState<string>('')
-  const [ pricesData, setPricesData ] = useState<null | PriceOffer[]>(null)
+  const [ isTourLoading, setIsTourLoading ] = useState(false)
+  const [ tours, setTours ] = useState<{ country: Country | GeoEntity, hotel: Hotel, price: PriceOffer }[]>([])
+  const [ toursError, setToursError ] = useState<string>('')
   const [ retryCount, setRetryCount ] = useState(1)
+  const dispatch = useAppDispatch()
 
   const getCountries = useCallback(async () => {
     try {
@@ -43,8 +46,22 @@ export default function Home() {
         setRetryCount(request_count)
         try {
           const { prices } = await API.getSearchPrices(token) as GetSearchPricesResponse
-          setPricesData(Object.values(prices))
-          setPricesError('')
+
+          const tours_new = await Promise.all(Object.values(prices).map(async price => {
+            const hotel = await dispatch(getHotel({
+              hotelId: price.hotelID as string,
+              countryId: searchEntity!.id as string,
+            })).unwrap()
+
+            return {
+              country: searchEntity!,
+              price,
+              hotel
+            }
+          }))
+
+          setTours(tours_new)
+          setToursError('')
           return
         } catch (e: unknown) {
           const error = e as ErrorResponse
@@ -55,21 +72,21 @@ export default function Home() {
               continue
             }
             setRetryCount(1)
-            setPricesError(msg)
+            setToursError(msg)
           } else {
-            setPricesError('Unexpected Error')
+            setToursError('Unexpected Error')
           }
         }
       }
     }
 
     await fetchPrices()
-    setIsPricesLoading(false)
-  }, [])
+    setIsTourLoading(false)
+  }, [ dispatch, searchEntity ])
 
   const handlePrices = useCallback(async () =>  {
     if (!searchEntity) return
-    setIsPricesLoading(true)
+    setIsTourLoading(true)
     const { token, waitUntil } = await API.startSearchPrices(searchEntity!.id as string)
     const currentDte = new Date().getTime()
     const timeDiff = new Date(waitUntil).getTime() - currentDte
@@ -95,7 +112,7 @@ export default function Home() {
     }
   }, [ handlePrices ])
 
-  const renderInput = () => {
+  const renderSearch = () => {
 
     const handleInput = async (changedValue: string): Promise<void> => {
       setSearchValue(changedValue)
@@ -137,36 +154,50 @@ export default function Home() {
     return isSearchList ? renderData() : <></>
   }
 
-  const renderPricesLoading = () => {
+  const renderToursLoading = () => {
     const renderRequestCounter = () => <>Спроба { retryCount }/{ MAX_PRICES_REQUEST }</>
     return <div className='p-t-lg p-b-md text-color-green text-align-center'>
       Loading... { retryCount > 1 ? renderRequestCounter() : <></> }
     </div>
   }
 
-  const renderPrices = () => {
-    if (pricesError) return <div className='p-t-lg p-b-md text-color-red text-align-center'>{ pricesError }</div>
-    if (pricesData) {
-      if (pricesData.length > 0) {
-        return pricesData.map((price: PriceOffer) => {
-          return <div key={ price.id }>
-            { price.id }
+  const renderTours = () => {
+
+    if (toursError) return <div className='p-t-lg p-b-md text-color-red text-align-center'>{ toursError }</div>
+    if (tours.length > 0) {
+      return <div className='row'>
+        { tours.map(({ country, price, hotel }) => {
+          return <div
+            key={ price.id }
+            className='col-6 sm:col-12 m-b-lg'
+          >
+            <Tour
+              country={ country }
+              price={ price }
+              hotel={ hotel }
+            />
           </div>
-        })
-      } else return <div className='p-t-lg p-b-md text-color-blue text-align-center'>Пошук за заданими критеріями не дав результатів</div>
-    }
+        }) }
+      </div>
+    } else return <div className='p-b-md text-color-blue text-align-center'>Пошук за заданими критеріями не дав результатів</div>
   }
 
   return <>
-    <h2>Форма пошуку турів</h2>
-    { renderInput() }
-    { isSearchLoading ? 'Loading...' : renderList() }
-    <Button
-      isDisabled={ isSearchLoading || searchValue === '' }
-      onClick={ handlePrices }
-    >
-       Знайти
-    </Button>
-    { isPricesLoading ? renderPricesLoading() : renderPrices() }
+    <section className='bg-white p-lg m-x-lg '>
+      <h2 className='text-align-center m-b-lg'>Форма пошуку турів</h2>
+      { renderSearch() }
+      { isSearchLoading ? 'Loading...' : renderList() }
+      <Button
+        isDisabled={ isSearchLoading || searchValue === '' }
+        onClick={ handlePrices }
+      >
+        Знайти
+      </Button>
+    </section>
+    <br/>
+    <br/>
+    <div>
+      { isTourLoading ? renderToursLoading() : renderTours() }
+    </div>
   </>
 }

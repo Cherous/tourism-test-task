@@ -1,0 +1,9 @@
+@use 'variables' as const;
+
+@each $bg-key, $bg-value in const.$colors {
+  .bg {
+    &-#{$bg-key} {
+      background-color: $bg-value;
+    }
+  }
+}

@@ -1,5 +1,5 @@
 @use "sass:map";
-@use '../app/variables' as const;
+@use '@/scss/variables' as const;
 
 .input {
   position: relative;
@@ -27,13 +27,5 @@
     right: 10px;
     transform: translateY(-50%);
     cursor: pointer;
-
-    &:before,
-    &:after {
-      content: '';
-      width: 20px;
-      height: 2px;
-      background: map.get(const.$colors, 'black');
-    }
   }
 }

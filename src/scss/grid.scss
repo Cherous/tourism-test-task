@@ -1,0 +1,41 @@
+@use "sass:map";
+@use "variables" as const;
+
+$column-count: 12;
+
+@mixin make-col($size) {
+
+  $class: '';
+  @if ($size != null) {
+    $class: $size+'\\:';
+  }
+
+  @for $i from 1 through $column-count {
+    .#{$class}col-#{$i} {
+      width: calc(100% / $column-count * $i);
+    }
+  }
+}
+
+@mixin make-grid() {
+
+  @include make-col(null);
+
+  @include const.respond-to(sm) {
+    @include make-col(sm);
+  }
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  padding-left: calc(#{map.get(const.$indents, 'lg')} / 2);
+  padding-right: calc(#{map.get(const.$indents, 'lg')} / 2);
+
+  [class^='col-'] {
+    padding-left: calc(#{map.get(const.$indents, 'lg')} / 2);
+    padding-right: calc(#{map.get(const.$indents, 'lg')} / 2);
+  }
+}
+
+@include make-grid();
