@@ -8,6 +8,26 @@
   border-radius: map.get(const.$indents, 'xs');
   overflow: hidden;
 
+  &__decoration {
+    position: absolute;
+    width: 200%;
+    height: 50%;
+    top: 25%;
+    right: -50%;
+    bottom: 25%;
+    left: -50%;
+    background-color: map.get(const.$colors, 'blue');
+    animation: rotate 5s linear infinite;
+  }
+
+  &__content {
+    background-color: map.get(const.$colors, 'white');
+    position: relative;
+    border-radius: map.get(const.$indents, 'xs');
+    display: block;
+    text-decoration: none;
+  }
+
   &__item {
     white-space: nowrap;
     overflow: hidden;
@@ -30,30 +50,36 @@
     img {}
   }
 
+  &__description {
+    border-top: 1px solid map.get(const.$colors, 'grey');
+    border-bottom: 1px solid map.get(const.$colors, 'grey');
+  }
+
+  &__services {
+    display: flex;
+    flex-direction: row;
+
+    &-item {
+      display: flex;
+      align-items: center;
+
+      svg {
+        margin-right: map.get(const.$indents, 'sm');
+      }
+    }
+  }
+
   &__date {}
 
   &__currency {}
 
   &__link {
+    display: inline-block;
     text-decoration: none;
-  }
 
-  &__decoration {
-    position: absolute;
-    width: 200%;
-    height: 50%;
-    top: 25%;
-    right: -50%;
-    bottom: 25%;
-    left: -50%;
-    background-color: map.get(const.$colors, 'blue');
-    animation: rotate 5s linear infinite;
-  }
-
-  &__content {
-    background-color: map.get(const.$colors, 'white');
-    position: relative;
-    border-radius: map.get(const.$indents, 'xs');
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }
 

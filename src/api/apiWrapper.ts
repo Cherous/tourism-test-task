@@ -7,6 +7,7 @@ import {
   GeoResponse,
   GetSearchPricesResponse,
   Hotel,
+  HotelsMap,
   PriceOffer,
   StartSearchResponse
 } from '@/type'
@@ -31,7 +32,7 @@ export const API = {
   stopSearchPrices: async (token: string): Promise<any> => {
     return (await mockedAPI.stopSearchPrices(token)).json()
   },
-  getHotels: async (countryID: string | number): Promise<Record<number, Hotel>> => {
+  getHotels: async (countryID: string | number): Promise<HotelsMap> => {
     try {
       return (await mockedAPI.getHotels(countryID)).json()
     } catch (e: unknown) {

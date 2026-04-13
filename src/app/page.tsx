@@ -3,8 +3,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { API } from '@/api/apiWrapper'
 import { Country, ErrorResponse, GeoEntity, GetSearchPricesResponse, PriceOffer, Hotel } from '@/type'
 import { Button, Input, List, Tour } from '@/components'
-import { useAppDispatch } from '@/store'
-import { getHotel } from '@/store/slices/tour'
+import { useAppDispatch, useAppSelector } from '@/store'
+import { getHotel, setCountry } from '@/store/slices/tour'
 
 const MAX_PRICES_REQUEST = 3
 
@@ -12,19 +12,22 @@ export default function Home() {
   const [ isSearchLoading, setIsSearchLoading ] = useState(false)
   const [ isSearchList, setIsSearchList ] = useState(false)
   const [ searchValue, setSearchValue ] = useState('')
+  const [ countries, setCountries ] = useState<Country[]>([])
   const [ searchData, setSearchData ] = useState<(Country | GeoEntity)[]>([])
   const [ searchEntity, setSearchEntity ] = useState<(Country | GeoEntity)>()
   const [ isTourLoading, setIsTourLoading ] = useState(false)
-  const [ tours, setTours ] = useState<{ country: Country | GeoEntity, hotel: Hotel, price: PriceOffer }[]>([])
+  const [ tours, setTours ] = useState<{ country: Country, hotel: Hotel, price: PriceOffer }[]>([])
   const [ toursError, setToursError ] = useState<string>('')
   const [ retryCount, setRetryCount ] = useState(1)
   const dispatch = useAppDispatch()
+  const { selectedCountry } = useAppSelector(state => state.tour)
 
   const getCountries = useCallback(async () => {
     try {
       setIsSearchLoading(true)
-      const countries = await API.getCountries()
-      setSearchData(Object.values(countries))
+      const response = Object.values(await API.getCountries())
+      setSearchData(response)
+      setCountries(response)
     } finally {
       setIsSearchLoading(false)
     }
@@ -50,11 +53,11 @@ export default function Home() {
           const tours_new = await Promise.all(Object.values(prices).map(async price => {
             const hotel = await dispatch(getHotel({
               hotelId: price.hotelID as string,
-              countryId: searchEntity!.id as string,
+              countryId: selectedCountry.id,
             })).unwrap()
 
             return {
-              country: searchEntity!,
+              country: selectedCountry,
               price,
               hotel
             }
@@ -82,7 +85,7 @@ export default function Home() {
 
     await fetchPrices()
     setIsTourLoading(false)
-  }, [ dispatch, searchEntity ])
+  }, [ dispatch, selectedCountry ])
 
   const handlePrices = useCallback(async () =>  {
     if (!searchEntity) return
@@ -142,6 +145,12 @@ export default function Home() {
         setIsSearchList(false)
         setSearchValue(item.name)
         setSearchEntity(item)
+        if (item.id) {
+          dispatch(setCountry(item as Country))
+        } else if ('countryId' in item) {
+          const country = countries.find(({ id }) => id === item.countryId) as Country
+          dispatch(setCountry(country))
+        }
       }
 
       return <List
@@ -172,6 +181,7 @@ export default function Home() {
             className='col-6 sm:col-12 m-b-lg'
           >
             <Tour
+              isLink
               country={ country }
               price={ price }
               hotel={ hotel }

@@ -1,14 +1,16 @@
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit'
-import { Hotel } from '@/type'
+import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit'
+import { Country, Hotel } from '@/type'
 import { API } from '@/api/apiWrapper'
 import { RootState } from '@/store'
 
 interface TourState {
+  selectedCountry: Country
   hotels: Hotel[]
 }
 
 const initialState: TourState = {
-  hotels: []
+  selectedCountry: {} as Country,
+  hotels: [],
 }
 
 export const fetchHotels = createAsyncThunk(
@@ -67,11 +69,14 @@ const hotelsSlice = createSlice({
   name: 'hotels',
   initialState,
   reducers: {
+    setCountry: (state, action: PayloadAction<Country>) => {
+      state.selectedCountry = action.payload
+    },
     clearState: () => initialState,
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchHotels.pending, (state) => {})
+      .addCase(fetchHotels.pending, () => {})
       .addCase(fetchHotels.fulfilled, (state, action) => {
         state.hotels = action.payload
       })
@@ -82,6 +87,7 @@ const hotelsSlice = createSlice({
 })
 
 export const {
+  setCountry,
   clearState,
 } = hotelsSlice.actions
 

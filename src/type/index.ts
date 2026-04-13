@@ -10,7 +10,7 @@ export type City = {
 	name: string
 };
 
-export type Hotel   = {
+export type Hotel = {
 	id: number;
 	name: string;
 	img: string;
