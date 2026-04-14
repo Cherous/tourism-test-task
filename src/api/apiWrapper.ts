@@ -1,4 +1,3 @@
-'use client'
 import * as mockedAPI from '@/api/api'
 import {
   CountriesMap,
@@ -47,7 +46,7 @@ export class API {
     return this.errorWrap<HotelsMap>(mockedAPI.getHotels(countryID))
   }
 
-  public static async getHotel(hotelId: string): Promise<Hotel> {
+  public static async getHotel(hotelId: number): Promise<Hotel> {
     return this.errorWrap<Hotel>(mockedAPI.getHotel(hotelId))
   }
 

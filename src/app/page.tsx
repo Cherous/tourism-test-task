@@ -82,6 +82,8 @@ export default function Home() {
             }
           }))
 
+          toursNew.sort((a, b) => a.price.amount - b.price.amount)
+
           if (searchId !== activeSearchIdRef.current || searchTokenRef.current !== token) return
 
           setTours(toursNew)
