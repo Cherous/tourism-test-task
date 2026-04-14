@@ -1,48 +1,57 @@
 'use client'
-
 import * as mockedAPI from '@/api/api'
 import {
   CountriesMap,
-  ErrorResponse,
   GeoResponse,
   GetSearchPricesResponse,
-  Hotel,
+  StartSearchResponse,
+  StopSearchResponse,
   HotelsMap,
-  PriceOffer,
-  StartSearchResponse
+  Hotel,
+  ErrorResponse,
+  PriceOffer
 } from '@/type'
 
-export const API = {
-  getCountries: async (): Promise<CountriesMap> => {
-    return (await mockedAPI.getCountries()).json()
-  },
-  searchGeo: async (string: string = ''): Promise<GeoResponse> => {
-    return (await mockedAPI.searchGeo(string)).json()
-  },
-  startSearchPrices: async (countryID: string): Promise<StartSearchResponse> => {
-    return (await mockedAPI.startSearchPrices(countryID)).json()
-  },
-  getSearchPrices: async (token: string): Promise<GetSearchPricesResponse | ErrorResponse> => {
+export class API {
+
+  private static async errorWrap<T>(response: Promise<Response>): Promise<T> {
     try {
-      return (await (mockedAPI.getSearchPrices(token))).json()
-    } catch (e: unknown) {
-      throw await (e as ErrorResponse).json()
+      const res = await response
+      return Object(res).json()
+    } catch (error: unknown) {
+      throw await Object(error as ErrorResponse).json()
     }
-  },
-  stopSearchPrices: async (token: string): Promise<any> => {
-    return (await mockedAPI.stopSearchPrices(token)).json()
-  },
-  getHotels: async (countryID: string | number): Promise<HotelsMap> => {
-    try {
-      return (await mockedAPI.getHotels(countryID)).json()
-    } catch (e: unknown) {
-      throw await (e as ErrorResponse).json()
-    }
-  },
-  getHotel: async (hotelId: number): Promise<Hotel> => {
-    return (await mockedAPI.getHotel(hotelId)).json()
-  },
-  getPrice: async (priceId: string): Promise<PriceOffer> => {
-    return (await mockedAPI.getPrice(priceId)).json()
+  }
+
+  public static async getCountries(): Promise<CountriesMap> {
+    return this.errorWrap<CountriesMap>(mockedAPI.getCountries())
+  }
+
+  public static async searchGeo(value: string = ''): Promise<GeoResponse> {
+    return this.errorWrap<GeoResponse>(mockedAPI.searchGeo(value))
+  }
+
+  public static async getSearchPrices(token: string): Promise<GetSearchPricesResponse> {
+    return this.errorWrap<GetSearchPricesResponse>(mockedAPI.getSearchPrices(token))
+  }
+
+  public static async startSearchPrices(countryID: string): Promise<StartSearchResponse> {
+    return this.errorWrap<StartSearchResponse>(mockedAPI.startSearchPrices(countryID))
+  }
+
+  public static async stopSearchPrices(token: string): Promise<StopSearchResponse> {
+    return this.errorWrap<StopSearchResponse>(mockedAPI.stopSearchPrices(token))
+  }
+
+  public static async getHotels(countryID: string | number): Promise<HotelsMap> {
+    return this.errorWrap<HotelsMap>(mockedAPI.getHotels(countryID))
+  }
+
+  public static async getHotel(hotelId: string): Promise<Hotel> {
+    return this.errorWrap<Hotel>(mockedAPI.getHotel(hotelId))
+  }
+
+  public static async getPrice(priceId: string): Promise<PriceOffer> {
+    return this.errorWrap<PriceOffer>(mockedAPI.getPrice(priceId))
   }
 }

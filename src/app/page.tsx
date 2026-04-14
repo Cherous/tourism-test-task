@@ -1,5 +1,5 @@
 'use client'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { API } from '@/api/apiWrapper'
 import { Country, ErrorResponse, GeoEntity, GetSearchPricesResponse, PriceOffer, Hotel } from '@/type'
 import { Button, Input, List, Tour } from '@/components'
@@ -12,13 +12,18 @@ export default function Home() {
   const [ isSearchLoading, setIsSearchLoading ] = useState(false)
   const [ isSearchList, setIsSearchList ] = useState(false)
   const [ searchValue, setSearchValue ] = useState('')
+  const [ searchToken, setSearchToken ] = useState('')
   const [ countries, setCountries ] = useState<Country[]>([])
   const [ searchData, setSearchData ] = useState<(Country | GeoEntity)[]>([])
   const [ searchEntity, setSearchEntity ] = useState<(Country | GeoEntity)>()
   const [ isTourLoading, setIsTourLoading ] = useState(false)
+  const [ isSearchDisabled, setIsSearchDisabled ] = useState(false)
   const [ tours, setTours ] = useState<{ country: Country, hotel: Hotel, price: PriceOffer }[]>([])
   const [ toursError, setToursError ] = useState<string>('')
   const [ retryCount, setRetryCount ] = useState(1)
+  const searchTimeoutRef = useRef<number | null>(null)
+  const activeSearchIdRef = useRef(0)
+  const searchTokenRef = useRef('')
   const dispatch = useAppDispatch()
   const { selectedCountry } = useAppSelector(state => state.tour)
 
@@ -40,66 +45,134 @@ export default function Home() {
     setIsSearchLoading(false)
   }, [])
 
-  const getPrices = useCallback(async (token: string) => {
+  const clearSearchTimeout = useCallback(() => {
+    if (!searchTimeoutRef.current) return
+    window.clearTimeout(searchTimeoutRef.current)
+    searchTimeoutRef.current = null
+  }, [])
 
-    const fetchPrices = async () => {
-      let request_count = 0
-      while (request_count < MAX_PRICES_REQUEST) {
-        request_count++
-        setRetryCount(request_count)
+  const getErrorMessage = (error: unknown) => {
+    const response = error as Partial<ErrorResponse>
+    return response?.error ? `${ response.code }: ${ response.message }` : 'Unexpected Error'
+  }
+
+  const getPrices = useCallback(async (token: string, searchId: number, country: Country) => {
+    let requestCount = 0
+
+    try {
+      while (requestCount < MAX_PRICES_REQUEST && searchId === activeSearchIdRef.current) {
+        requestCount++
+        setRetryCount(requestCount)
+
         try {
           const { prices } = await API.getSearchPrices(token) as GetSearchPricesResponse
 
-          const tours_new = await Promise.all(Object.values(prices).map(async price => {
+          if (searchId !== activeSearchIdRef.current || searchTokenRef.current !== token) return
+
+          const toursNew = await Promise.all(Object.values(prices).map(async price => {
             const hotel = await dispatch(getHotel({
               hotelId: price.hotelID as string,
-              countryId: selectedCountry.id,
+              countryId: country.id,
             })).unwrap()
 
             return {
-              country: selectedCountry,
+              country,
               price,
               hotel
             }
           }))
 
-          setTours(tours_new)
+          if (searchId !== activeSearchIdRef.current || searchTokenRef.current !== token) return
+
+          setTours(toursNew)
           setToursError('')
           return
         } catch (e: unknown) {
+          if (searchId !== activeSearchIdRef.current || searchTokenRef.current !== token) return
+
           const error = e as ErrorResponse
           if ('error' in error) {
-            const msg = `${ error.code }: ${ error.message }`
-            if (request_count < MAX_PRICES_REQUEST) {
+            if (error.code === 425 && requestCount < MAX_PRICES_REQUEST) {
               await new Promise(resolve => setTimeout(resolve, 2000))
               continue
             }
+
             setRetryCount(1)
-            setToursError(msg)
-          } else {
-            setToursError('Unexpected Error')
+            setToursError(`${ error.code }: ${ error.message }`)
+            return
           }
+
+          setRetryCount(1)
+          setToursError('Unexpected Error')
+          return
         }
       }
+    } finally {
+      if (searchId !== activeSearchIdRef.current || searchTokenRef.current !== token) return
+
+      searchTokenRef.current = ''
+      setSearchToken('')
+      setIsTourLoading(false)
     }
+  }, [ dispatch ])
 
-    await fetchPrices()
-    setIsTourLoading(false)
-  }, [ dispatch, selectedCountry ])
+  const handleSearchTours = useCallback(async () => {
+    if (!searchEntity || !selectedCountry.id) return
 
-  const handlePrices = useCallback(async () =>  {
-    if (!searchEntity) return
+    const nextSearchId = activeSearchIdRef.current + 1
+    const previousToken = searchToken || searchTokenRef.current
+
+    activeSearchIdRef.current = nextSearchId
+    clearSearchTimeout()
+    setIsSearchDisabled(true)
     setIsTourLoading(true)
-    const { token, waitUntil } = await API.startSearchPrices(searchEntity!.id as string)
-    const currentDte = new Date().getTime()
-    const timeDiff = new Date(waitUntil).getTime() - currentDte
+    setRetryCount(1)
+    setTours([])
+    setToursError('')
 
-    if (timeDiff <= 0) {
-      await getPrices(token)
-    } else {
-      setTimeout(() => getPrices(token), timeDiff)
+    try {
+      if (previousToken) {
+        await API.stopSearchPrices(previousToken)
+      }
+
+      if (activeSearchIdRef.current !== nextSearchId) return
+
+      searchTokenRef.current = ''
+      setSearchToken('')
+
+      const { token, waitUntil } = await API.startSearchPrices(searchEntity.id as string)
+
+      if (activeSearchIdRef.current !== nextSearchId) {
+        await API.stopSearchPrices(token)
+        return
+      }
+
+      searchTokenRef.current = token
+      setSearchToken(token)
+
+      const timeDiff = new Date(waitUntil).getTime() - Date.now()
+
+      if (timeDiff <= 0) {
+        void getPrices(token, nextSearchId, selectedCountry)
+      } else {
+        searchTimeoutRef.current = window.setTimeout(() => {
+          searchTimeoutRef.current = null
+          void getPrices(token, nextSearchId, selectedCountry)
+        }, timeDiff)
+      }
+    } catch (error: unknown) {
+      if (activeSearchIdRef.current !== nextSearchId) return
+
+      searchTokenRef.current = ''
+      setSearchToken('')
+      setIsTourLoading(false)
+      setToursError(getErrorMessage(error))
+    } finally {
+      if (activeSearchIdRef.current === nextSearchId) {
+        setIsSearchDisabled(false)
+      }
     }
-  }, [ searchEntity, getPrices ])
+  }, [ clearSearchTimeout, getPrices, searchEntity, searchToken, selectedCountry ])
 
   useEffect(() => {
     void getCountries()
@@ -107,13 +180,20 @@ export default function Home() {
 
   useEffect(() => {
     window.addEventListener('keydown', ({ key }) => {
-      if (key === 'Enter') void handlePrices()
+      if (key === 'Enter') void handleSearchTours()
     })
 
     return () => {
-      window.removeEventListener('keydown', handlePrices)
+      window.removeEventListener('keydown', handleSearchTours)
     }
-  }, [ handlePrices ])
+  }, [ handleSearchTours ])
+
+  useEffect(() => {
+    return () => {
+      activeSearchIdRef.current += 1
+      clearSearchTimeout()
+    }
+  }, [ clearSearchTimeout ])
 
   const renderSearch = () => {
 
@@ -148,8 +228,8 @@ export default function Home() {
         if (item.id) {
           dispatch(setCountry(item as Country))
         } else if ('countryId' in item) {
-          const country = countries.find(({ id }) => id === item.countryId) as Country
-          dispatch(setCountry(country))
+          const country = countries.find(({ id }) => id === item.countryId)
+          dispatch(setCountry(country!))
         }
       }
 
@@ -198,8 +278,8 @@ export default function Home() {
       { renderSearch() }
       { isSearchLoading ? 'Loading...' : renderList() }
       <Button
-        isDisabled={ isSearchLoading || searchValue === '' }
-        onClick={ handlePrices }
+        isDisabled={ isSearchDisabled || searchValue === '' }
+        onClick={ handleSearchTours }
       >
         Знайти
       </Button>
