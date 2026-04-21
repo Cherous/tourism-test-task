@@ -181,12 +181,14 @@ export default function Home() {
   }, [ getCountries ])
 
   useEffect(() => {
-    window.addEventListener('keydown', ({ key }) => {
+    const handleKeyDown = ({ key }: KeyboardEvent) => {
       if (key === 'Enter') void handleSearchTours()
-    })
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
 
     return () => {
-      window.removeEventListener('keydown', handleSearchTours)
+      window.removeEventListener('keydown', handleKeyDown)
     }
   }, [ handleSearchTours ])
 
